@@ -34,7 +34,7 @@ the allowance, never sees the rate, and cannot introduce a code that is not in t
 
 ## The two tables
 
-Vessel classes — `allowance_minutes` is the free time, `rate_cents_per_minute` is the
+Vessel classes. `allowance_minutes` is the free time, `rate_cents_per_minute` is the
 price of a counted minute after it:
 
 | class | allowance | in hours | cents / minute | cents / day |
@@ -43,7 +43,7 @@ price of a counted minute after it:
 | `SUPRAMAX` | 3 600 | 60 | 1 250 | 1 800 000 |
 | `PANAMAX` | 4 320 | 72 | 1 666 | 2 399 040 |
 
-Event table — the share of the stated minutes that counts against laytime:
+Event table. The share of the stated minutes that counts against laytime:
 
 | code | share | meaning |
 |---|---|---|
@@ -84,14 +84,14 @@ position          ON_DEMURRAGE
 | 2 | 1 000 | 880 | 120 | 2 880 | 0 | 99 960 |
 
 **At the allowance exactly.** A `PANAMAX` with `LOADING 4320` is `ON_DEMURRAGE` with 0
-minutes billed — the clock has reached demurrage, nothing has overrun yet. Sixty more
+minutes billed: the clock has reached demurrage, nothing has overrun yet. Sixty more
 minutes cost 60 × 1 666 = 99 960 cents.
 
 ## Deterministic layer vs consensus layer
 
 Deterministic (no model anywhere):
 
-- `open_voyage` — the class table gives the allowance and the rate; no prompt is built.
+- `open_voyage`: the class table gives the allowance and the rate, and no prompt is built.
 - closing, ownership, statement limits, the note length and word caps.
 - the read of the model answer: unknown codes dropped, duplicate codes merged, durations
   must be whole minutes between 1 and 10 080, the statement total capped at 10 080.
@@ -104,7 +104,7 @@ Consensus (`gl.vm.run_nondet_unsafe` with a leader and a validator):
    `{"voyage", "statement_seq", "prior_halves", "events"}`;
 2. the validator refuses any event code outside its own table, any non-integer or
    out-of-range duration, any repeated code, and any disagreement on the voyage, the
-   statement number or the clock the statement started from — so a statement cannot be
+   statement number or the clock the statement started from, so a statement cannot be
    replayed against a different starting balance;
 3. the validator re-reads the statement with its own prompt and compares **consequences**,
    not the parse: counted halves, excepted halves, inside halves, over halves, the amount,
@@ -112,14 +112,14 @@ Consensus (`gl.vm.run_nondet_unsafe` with a leader and a validator):
 
 Two readings that word things differently but land on the same six numbers are
 interchangeable. A reading that relabels an hour, invents an exception, drops an event or
-hides an overrun fails even when the stated minutes are identical — the test suite has one
+hides an overrun fails even when the stated minutes are identical. The test suite has one
 case for each of those, quoted in the table below.
 
 ## Refusal policy
 
 The clock cannot be polluted. A statement that resolves to **no usable event** aborts the
 write and stores nothing, so neither the sequence number nor the money moves on a
-statement nobody could read — unlike a design that files a "review" row. Everything else
+statement nobody could read, unlike a design that files a "review" row. Everything else
 about a bad call is rejected with `[EXPECTED]`: unknown voyage, unknown class, unknown
 class code, closed voyage, someone other than the opener, a 13th statement, a note under
 8 or over 600 characters, more than 80 words.
@@ -138,9 +138,9 @@ One `HANDY` voyage, statement by statement, each row read back from the chain:
 | # | transaction | method | what the contract returned |
 |---|---|---|---|
 | 1 | `0x90c81425f2d3…cfdb9` | `open_voyage("voy-h1", "HANDY")` | allowance 2 880, rate 833, remaining 2 880, `INSIDE_ALLOWANCE` |
-| 2 | `0x1d6c9b75f60e…5ad40` | `record_laytime` — loading 300 min, rain 240 min | counted 300, excepted 240, remaining 2 580, amount 0 |
-| 3 | `0x07c99e7138ce…548a1` | `record_laytime` — shifting 45 min | `counted_halves` 645, counted 322, remaining 2 557 |
-| 4 | `0xa4c5917dc777…163c` | `record_laytime` — loading 2 570 min | inside 2 557, on demurrage 12, `unbilled_halves` 1, amount 9 996, `ON_DEMURRAGE` |
+| 2 | `0x1d6c9b75f60e…5ad40` | `record_laytime`, loading 300 min, rain 240 min | counted 300, excepted 240, remaining 2 580, amount 0 |
+| 3 | `0x07c99e7138ce…548a1` | `record_laytime`, shifting 45 min | `counted_halves` 645, counted 322, remaining 2 557 |
+| 4 | `0xa4c5917dc777…163c` | `record_laytime`, loading 2 570 min | inside 2 557, on demurrage 12, `unbilled_halves` 1, amount 9 996, `ON_DEMURRAGE` |
 | 5 | `0xe4617ce3e0ca…da823` | `close_voyage("voy-h1")` | `CLOSED`, `closed_at_minutes` 2 892 |
 
 The ledger returned by `get_ledger("voy-h1")` after statement 3:
@@ -153,7 +153,7 @@ seq 3  counted 2570  inside 2557  demurrage 12   used 2880  remaining 0     amou
 
 The third statement is the point of the contract: it arrives when 2 557 minutes of the
 allowance are already spent, so a single answer is split into 2 557 minutes inside the
-allowance and 12 minutes that cost money — 12 × 833 = 9 996 cents — with one leftover
+allowance and 12 minutes that cost money (12 × 833 = 9 996 cents), with one leftover
 half-minute reported as `unbilled_halves` rather than silently billed.
 
 ## Tests
@@ -209,6 +209,6 @@ Nothing is deleted, and a closed voyage keeps its full ledger.
 
 The event table, the vessel classes, the allowances and the rates are an illustrative
 table. This is not a charter party, not a market quotation, not a laytime opinion and not
-a substitute for a charterer's own statement of facts. It demonstrates a shape — a clock
-that accrues across statements, priced by code, with validators agreeing on the bill —
+a substitute for a charterer's own statement of facts. It demonstrates a shape (a clock
+that accrues across statements, priced by code, with validators agreeing on the bill),
 not a shipping product.
